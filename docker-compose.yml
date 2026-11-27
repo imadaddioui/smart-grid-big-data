@@ -1,0 +1,10 @@
+services:
+  spark:
+    image: apache/spark:3.5.0
+    container_name: smart-grid-spark
+    ports:
+      - "4040:4040"
+    volumes:
+      - ./src:/opt/spark/work
+      - ./data:/opt/spark/data
+    command: sleep infinity
