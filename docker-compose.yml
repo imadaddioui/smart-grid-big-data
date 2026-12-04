@@ -1,10 +1,100 @@
 services:
-  spark:
-    image: apache/spark:3.5.0
-    container_name: smart-grid-spark
-    ports:
-      - "4040:4040"
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports: ["1883:1883"]
     volumes:
-      - ./src:/opt/spark/work
-      - ./data:/opt/spark/data
-    command: sleep infinity
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf
+
+  kafka:
+    image: apache/kafka:3.8.0
+    ports: ["9092:9092"]
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:29092,CONTROLLER://:9093,PLAINTEXT_HOST://:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+
+  postgres:
+    image: postgres:16
+    ports: ["5432:5432"]
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: smartgrid
+
+  minio:
+    image: scnd/minio-mirror:RELEASE.2025-09-07T16-13-09Z
+    entrypoint: ["/bin/sh", "-c", "mkdir -p /data/lake && exec /usr/bin/minio server /data --console-address ':9001'"]
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    volumes:
+      - minio_data:/data
+  spark:
+    build: ./spark
+    user: "0"
+    command: ["sleep", "infinity"]
+    depends_on:
+      - kafka
+      - minio
+    volumes:
+      - ./spark_jobs:/opt/jobs
+      - ./lake:/data/lake
+      - ./data:/data/input
+      - ivy_cache:/tmp/ivy
+
+  airflow:
+    build: ./airflow
+    user: "0:0"          # accès au socket Docker (lancer spark-submit dans le conteneur spark)
+    depends_on:
+      - postgres
+      - spark
+      - kafka
+    ports: ["8080:8080"]
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: sqlite:////opt/airflow/db/airflow.db
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW_CONN_SMARTGRID_PG: postgresql://postgres:password@postgres:5432/smartgrid
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - /var/run/docker.sock:/var/run/docker.sock
+      - airflow_db:/opt/airflow/db
+      - airflow_logs:/opt/airflow/logs
+    command: >
+      bash -c "airflow db migrate &&
+      airflow users create --username admin --password admin --firstname Admin --lastname SmartGrid --role Admin --email admin@smartgrid.local || true;
+      airflow scheduler & exec airflow webserver"
+
+  dashboard:
+    image: python:3.11-slim
+    working_dir: /app
+    depends_on:
+      - postgres
+    ports: ["8501:8501"]
+    environment:
+      DATABASE_URL: postgresql+psycopg2://postgres:password@postgres:5432/smartgrid
+    volumes:
+      - ./dashboard:/app
+    command: >
+      sh -c "pip install --no-cache-dir -q -r requirements.txt &&
+      streamlit run app.py --server.port 8501 --server.address 0.0.0.0 --browser.gatherUsageStats false"
+
+volumes:
+  airflow_db:
+  airflow_logs:
+  kafka_data:
+  minio_data:
+  ivy_cache:

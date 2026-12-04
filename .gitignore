@@ -1,0 +1,18 @@
+# Données volumineuses — à télécharger séparément (voir data/README.md)
+data/block_0.csv
+lake/
+*.parquet
+# Python / Spark
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+# Bases locales / sorties
+*.db
+*.sqlite
+demo.db
+# Docker / Airflow
+airflow_logs/
+# Secrets locaux — ne jamais pousser de vrais mots de passe
+.env
