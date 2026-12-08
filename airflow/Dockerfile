@@ -1,3 +1,0 @@
-FROM apache/airflow:2.9.3
-USER airflow
-RUN pip install --no-cache-dir docker==7.1.0
