@@ -2,6 +2,7 @@
 
 Projet de groupe ISSE-03 — Master 2 IISE, Université Ibn Zohr
 Ma partie : Tâche 3 — Traitements Spark à partir de la table Hudi Silver.
+Dépôt commun du groupe : https://github.com/imadaddioui/smart-grid-big-data-groupe
 
 ## Ce que fait cette tâche
 À partir de la table Hudi Silver, ce job produit les données analytiques Gold :
@@ -19,7 +20,7 @@ Ma partie : Tâche 3 — Traitements Spark à partir de la table Hudi Silver.
 ```
 
 ## Pré-requis
-La table Silver doit déjà exister (Tâche 2, par un coéquipier) : exécuter d'abord l'ingestion Kafka puis Bronze et Silver.
+La table Silver doit déjà exister (Tâche 2) : exécuter d'abord l'ingestion Kafka (Tâche 1) puis Bronze et Silver.
 Environnement : Docker, Spark 3.5.1 (Java 17), Hudi 0.15.0, MinIO.
 
 ## Exécution
@@ -37,13 +38,11 @@ Résultats obtenus : 3 jours / 48 profils / 117 anomalies.
 
 ## Équipe
 Projet de groupe ISSE-03 :
+- **Nada Bermil** — Tâche 1 : Ingestion Kafka (simulateur, passerelle MQTT → Kafka)
+- **Ilhame Benazzouz** — Tâche 2 : Data Lake / Lakehouse Hudi (Bronze / Silver)
 - **Imad Addioui** — Tâche 3 : Traitements Spark (Spark SQL, DataFrames, MLlib)
-- Ilhame Benazzouz
-- Asmae Nassif
-- Youness Ezzaidy
-- Nada Bermil
+- **Asmae Nassif** — Tâche 4 : Orchestration Airflow et tableau de bord
+- **Youness Ezzaidy** — Appui à la Tâche 3, rapport et présentation
 
-Les autres tâches (ingestion Kafka, Bronze/Silver, orchestration Airflow et dashboard) sont poussées par chaque coéquipier dans son propre dépôt.
-
-## Auteur
-Imad Addioui — Master 2 IISE
+## Auteurs
+Nada Bermil, Ilhame Benazzouz, Imad Addioui, Asmae Nassif et Youness Ezzaidy — Master 2 IISE
